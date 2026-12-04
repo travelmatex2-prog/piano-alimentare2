@@ -457,8 +457,19 @@ function omsVfDay(key){
 function omsBonus(){const tot=omsVfDay(TK);return Math.abs(tot-400)/20;}
 
 function slotList(){const out=[];for(const m of T)for(const [s,ids] of SLOTS[m])out.push({m,s,ids});return out;}
-function dupOk(id,m,s){if(F(id).g==='Condimento'||id==='sgarro')return true;const d=S.days[TK]||{};for(const mm of T)for(const [ss] of SLOTS[mm]){if(mm===m&&ss===s)continue;if((d[mm]||{})[ss]===id)return false;}return true;}
-function omsOk(id,m,s){const f=F(id),lim=LIM[f.g];return !lim||countG(f.g,[TK,m,s])<lim;}
+
+function dupOk(id,m,s){
+  const g=F(id).g;
+  if(['Condimento','Latticini','Frutta','Pane','Frutta secca'].includes(g)||id==='sgarro')return true;
+  const d=S.days[TK]||{};
+  for(const mm of T)for(const [ss] of SLOTS[mm]){
+    if(mm===m&&ss===s)continue;
+    if((d[mm]||{})[ss]===id)return false;
+  }
+  return true;
+}
+  
+  function omsOk(id,m,s){const f=F(id),lim=LIM[f.g];return !lim||countG(f.g,[TK,m,s])<lim;}
 function dayScore(){
   const p=plan(TK),t=p.tot,d=S.days[TK]||{};
   let sc=Math.abs(t.k-p.kt)/40+Math.abs(t.p-p.Pt)/3+Math.abs(t.fa-p.Ft)/6+omsBonus();
