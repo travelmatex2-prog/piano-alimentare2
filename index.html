@@ -24,17 +24,25 @@ button.main{background:var(--blue);color:#fff}
 button.on{background:var(--blue);color:#fff;font-weight:700}
 button.sgarro-btn{border-color:#e84393;color:#e84393}
 button.sgarro-btn.on{background:#e84393;color:#fff}
+/* Tasto BLOCCA colorato quando attivo */
+button.lock-on{background:#e65c00;color:#fff;border-color:#e65c00;font-weight:700}
 .bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
 .sum{position:sticky;top:0;z-index:5;background:#fff;border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.1)}
 .sumline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:14px}
 .sumline b{font-size:16px;color:var(--blue)}
 .slot{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
-.slot.lk{border:2px solid var(--blue);background:var(--blue-lt)}
+.slot.lk{border:2px solid #e65c00;background:#fff8f0}
 .slot.sgarro{border:2px solid #e84393;background:#fff0f8}
 .slot .sub{font-size:12px;color:var(--muted);margin-top:4px}
 .ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 .ctl input{width:84px;text-align:center}
 .ctl button{min-width:48px}
+/* Multi-condimento */
+.multi-cond{margin-top:8px;border:1px solid #c5ccd3;border-radius:10px;padding:8px;background:#f9fafb}
+.multi-cond .cond-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.multi-cond .cond-row select{flex:1;min-width:120px}
+.cond-rm{background:#fff;border:1px solid #c5ccd3;color:#c00;border-radius:8px;padding:4px 10px;min-height:36px;font-size:14px;cursor:pointer}
+.cond-add{font-size:14px;padding:8px 12px;min-height:36px}
 .meal{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--blue);margin:12px 2px 6px}
 .day{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px;border:1px solid #dde2e7;border-radius:12px;background:#fff;color:var(--txt);min-height:0}
 .day.has{background:#e9f6ec;border-color:#7fbf8c}
@@ -70,6 +78,21 @@ html{scroll-behavior:smooth;scroll-padding-top:12px}
 .must-tag{display:inline-block;background:#e8f5e9;border:1px solid #81c784;color:#2e7d32;font-size:11px;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:middle}
 .sgarro-tag{display:inline-block;background:#fce4ec;border:1px solid #f48fb1;color:#880e4f;font-size:11px;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:middle}
 .oms-row{background:#f0f7ff;border-radius:8px;padding:8px;margin-top:8px;font-size:13px}
+/* Modal sgarro */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:20px;width:min(94vw,480px);max-height:90vh;overflow-y:auto}
+.modal h3{margin:0 0 12px;color:var(--blue);font-size:17px}
+.modal-close{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:#555;min-height:0;padding:0}
+.sgarro-list{list-style:none;margin:0;padding:0}
+.sgarro-list li{border-bottom:1px solid #eee;padding:8px 0}
+.sgarro-list li button{width:100%;text-align:left;border:none;background:none;font-size:15px;cursor:pointer;padding:6px 4px;border-radius:8px;color:var(--txt)}
+.sgarro-list li button:hover{background:#eef4fa}
+.sgarro-list li button small{display:block;font-size:12px;color:var(--muted)}
+.sgarro-custom{margin-top:12px;border-top:1px solid #eee;padding-top:12px}
+.sgarro-custom .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.sgarro-custom label{font-size:13px;color:var(--sub);flex:1;min-width:80px}
+.sgarro-custom input{width:100%;padding:9px;font-size:15px;border:1px solid #c5ccd3;border-radius:8px}
 </style>
 </head>
 <body>
@@ -93,8 +116,9 @@ html{scroll-behavior:smooth;scroll-padding-top:12px}
     <button class="main" data-act="all">🎲 Ricambia tutto</button>
     <button data-act="oms">🛡 Correggi OMS</button>
     <button data-act="clear">🧹 Svuota</button>
+    <button data-act="oms-vf">🥦 Raggiungi OMS F+V</button>
   </div>
-  <p class="small noprint">Ricambia tutto cambia gli alimenti non bloccati e cerca la combinazione più vicina ai target. 🔓 Blocca tiene alimento e grammi. Con − e + gli altri si ricalcolano. I pesi sono sempre <b>a crudo</b>.</p>
+  <p class="small noprint">Ricambia tutto cambia gli alimenti non bloccati e cerca la combinazione più vicina ai target. 🔒 Blocca (arancione) tiene alimento e grammi. Con − e + gli altri si ricalcolano. I pesi sono sempre <b>a crudo</b>.</p>
   <div id="alerts2"></div>
   <div id="menu"></div>
   <details class="card"><summary>Dettaglio grammi e subtotali</summary><div class="tw" id="riepilogo"></div></details>
@@ -169,6 +193,31 @@ html{scroll-behavior:smooth;scroll-padding-top:12px}
 </main>
 <div id="printArea"></div>
 
+<!-- Modal sgarro personalizzato -->
+<div class="modal-bg" id="sgarroModal">
+  <div class="modal">
+    <button class="modal-close" id="sgarroClose">✕</button>
+    <h3>🍕 Personalizza sgarro</h3>
+    <p class="small" style="margin:0 0 10px">Scegli uno sgarro classico o inserisci i valori personalizzati.</p>
+    <ul class="sgarro-list" id="sgarroList"></ul>
+    <div class="sgarro-custom">
+      <b style="font-size:14px;color:var(--blue)">Personalizzato</b>
+      <div class="row" style="margin-top:8px">
+        <label>Nome<input type="text" id="sNome" placeholder="es. Gelato artigianale"></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>kcal<input type="number" id="sKcal" placeholder="es. 350" min="50" max="2000"></label>
+        <label>Proteine (g)<input type="number" id="sProt" placeholder="es. 5" min="0" max="100"></label>
+        <label>Carb (g)<input type="number" id="sCarb" placeholder="es. 40" min="0" max="300"></label>
+        <label>Grassi (g)<input type="number" id="sGrassi" placeholder="es. 10" min="0" max="200"></label>
+      </div>
+      <div style="margin-top:10px">
+        <button class="main" id="sgarroSalva" style="width:100%">✓ Usa questi valori</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 // ===================== DATABASE ALIMENTI =====================
 // formato: id|nome|gruppo|ruolo(P/C/F/M)|kcal|prot|carb|grassi|min|max
@@ -222,14 +271,16 @@ cous|Cous cous (a secco)|Cereali|C|350|12|72|1.5|60|120
 polenta|Farina per polenta|Cereali|C|360|8|78|1.5|60|120
 gnocchi|Gnocchi di patate (crudi)|Cereali|C|105|2|21|1|150|300
 avena|Fiocchi d'avena|Cereali|C|370|13|60|7|30|90
-cornflakes|Fiocchi di mais (cornflakes)|Cereali|C|357|7.5|84|0.4|30|80
-muesli|Muesli|Cereali|C|370|10|65|7|30|80
+cornflakes|Fiocchi di mais (cornflakes)|Cereali|C|375|7|83|1|30|80
+muesli|Muesli senza zuccheri aggiunti|Cereali|C|355|9|63|6|30|80
 pane_c|Pane comune (100g)|Pane|C|270|9|52|3|100|100
 pane_i|Pane integrale (100g)|Pane|C|250|9|49|3.5|100|100
 fette_int|Fette biscottate integrali|Pane|C|375|11|70|5|20|60
 fette_kamut|Fette biscottate di kamut|Pane|C|370|12|68|4.5|20|60
 wasa|Fette wasa|Pane|C|330|10|65|2|20|60
 cracker|Cracker non salati|Pane|C|430|10|72|12|20|60
+biscotti_secchi|Biscotti secchi (es. Oro Saiwa)|Pane|C|420|8|70|12|20|50
+granola|Granola (senza cioccolato)|Cereali|C|450|8|60|18|30|70
 patate|Patate crude|Tuberi|C|77|2|17|0.1|150|350
 banana|Banana|Frutta|C|89|1.1|23|0.3|100|250
 mela|Mela|Frutta|C|52|0.3|14|0.2|100|250
@@ -261,12 +312,27 @@ marmellata|Marmellata a ridotto zucchero|Marmellata|C|150|0.5|35|0|15|30
 olio|Olio extravergine d'oliva|Condimento|F|884|0|0|100|5|30
 aceto_balsamico|Aceto balsamico|Condimento|C|88|0.5|17|0|5|10
 passata_pomodoro|Passata di pomodoro|Condimento|C|35|1.5|6|0.3|50|150
-sgarro|Sgarro libero (stimato ~200 kcal)|Extra|M|200|5|25|8|1|1
+sgarro|Sgarro|Extra|M|200|5|25|8|1|1
 `.trim();
 
 const FOODS=DB.split('\n').map(l=>{const a=l.split('|');return{id:a[0],n:a[1],g:a[2],r:a[3],k:+a[4],p:+a[5],c:+a[6],f:+a[7],lo:+a[8],hi:+a[9]};});
-
 const F=id=>FOODS.find(x=>x.id===id)||{id,n:id,g:'Extra',r:'M',k:0,p:0,c:0,f:0,lo:0,hi:0};
+
+// ===================== SGARRI CLASSICI =====================
+const SGARRI_CLASSICI=[
+  {id:'sgarro_pizza_l', n:'Pizza leggera (margherita)', k:600, p:22, c:80, f:18},
+  {id:'sgarro_pizza_n', n:'Pizza normale (margherita grande)', k:850, p:30, c:110, f:28},
+  {id:'sgarro_pizza_p', n:'Pizza pesante (farcita/calzone)', k:1100, p:38, c:140, f:40},
+  {id:'sgarro_sushi',   n:'Cena al sushi (20 pezzi misti)', k:700, p:35, c:100, f:14},
+  {id:'sgarro_burger',  n:'Hamburger + patatine', k:900, p:35, c:90, f:42},
+  {id:'sgarro_pasta_c', n:'Pasta al ristorante (porzione abbondante)', k:650, p:20, c:95, f:18},
+  {id:'sgarro_gelato',  n:'Gelato artigianale (2 gusti, cono)', k:380, p:6, c:55, f:14},
+  {id:'sgarro_piadina', n:'Piadina farcita', k:700, p:25, c:75, f:30},
+  {id:'sgarro_dolce',   n:'Dolce/dessert (porzione)', k:450, p:5, c:65, f:18},
+  {id:'sgarro_aperitivo', n:'Aperitivo + stuzzichini', k:500, p:10, c:50, f:22},
+  {id:'sgarro_kebab',   n:'Kebab in piadina', k:750, p:30, c:70, f:32},
+  {id:'sgarro_fritto',  n:'Fritto misto (porzione)', k:600, p:20, c:55, f:35},
+];
 
 // ===================== GRUPPI =====================
 const CARNE=['pollo','tacchino','hamburger_tacchino','coscia','vitello','hamburger_vitello','carpaccio_vitello','manzo','agnello','suino'];
@@ -279,18 +345,18 @@ const PASTA_INT=['pasta_int_grano','pasta_grano_saraceno','pasta_senza_glutine',
 const PASTA_LEG=['pasta_lenticchie','pasta_piselli','pasta_ceci'];
 const ALTRI_PRIMI=['riso_int','riso','orzo','farro','cous','polenta','gnocchi'];
 const TUTTI_PRIMI=[...PASTA_INT,...PASTA_LEG,...ALTRI_PRIMI];
-const PANE=['pane_i','pane_c','fette_int','fette_kamut','wasa','cracker'];
+const PANE=['pane_i','pane_c','fette_int','fette_kamut','wasa','cracker','biscotti_secchi','granola','avena','muesli','cornflakes'];
 const FRUTTA=['banana','mela','pera','arancia','mandarino','kiwi','fragole','ananas','uva','melone','anguria','pesche','prugne','ciliegie','mirtilli'];
 const VERDURA=['verdura_mista','insalata','carote','finocchi','cetrioli'];
 const SECCA=['arachidi','mandorle','nocciole','noci','anacardi','crema_arachidi'];
 const CONDIMENTI=['olio','aceto_balsamico','passata_pomodoro'];
-const MIX_SECCA=['mix_2secca','mix_3secca']; // virtuali, gestiti a parte
 
 // ===================== SLOT DI OGNI PASTO =====================
+// I condimenti usano ora un sistema multi-slot gestito separatamente
 const SLOTS={
  colazione:[
    ['Latte o latticino',['latte_sl_prot','yogurt','kefir']],
-   ['Fette o pane',['fette_int','fette_kamut','wasa','cracker','pane_i','pane_c']],
+   ['Fette, pane o cereali',['fette_int','fette_kamut','wasa','cracker','pane_i','pane_c','biscotti_secchi','granola','avena','muesli','cornflakes']],
    ['Frutta secca (15g)',SECCA],
    ['Marmellata',['marmellata']],
    ['Frutta',FRUTTA],
@@ -302,48 +368,48 @@ const SLOTS={
    ['Pane (opzione)',PANE],
    ['Frutta',FRUTTA],
    ['Verdura',VERDURA],
-   ['Condimento',[...CONDIMENTI]],
+   ['Condimento',[...CONDIMENTI]], // MULTI
    ['Sgarro pranzo',['sgarro']]
  ],
  merenda:[
    ['Frutta',FRUTTA],
    ['Frutta secca (15g)',SECCA],
    ['Yogurt o kefir',['yogurt','kefir']],
-   ['Pane o cracker',['cracker','wasa','pane_i','fette_int','fette_kamut']]
+   ['Pane o cereali',['cracker','wasa','pane_i','fette_int','fette_kamut','biscotti_secchi','granola','avena','muesli','cornflakes']]
  ],
  cena:[
    ['Primo o pane',[...TUTTI_PRIMI,...PANE,'patate']],
    ['Secondo',SECONDI],
    ['Frutta',FRUTTA],
    ['Verdura',VERDURA],
-   ['Condimento',[...CONDIMENTI]],
+   ['Condimento',[...CONDIMENTI]], // MULTI
    ['Sgarro cena',['sgarro']]
  ]
 };
 
-// Must-have: alimenti da evidenziare
+// Slot condimento multi: identificati per nome slot
+const SLOT_COND_NAME='Condimento';
+const MAX_COND=3; // max condimenti per pasto
+
+// Must-have
 const MUST=['yogurt','kefir','uova2','uova3','vitello','hamburger_vitello','pasta_int_grano','pasta_grano_saraceno','pasta_lenticchie','pasta_piselli','pasta_ceci','pane_i','tonnoscatola','mandorle','noci','anacardi','crema_arachidi'];
-
-// Frutta secca: porzioni fisse 15g, incremento 1g
 const FRUTTA_SECCA_IDS=['arachidi','mandorle','nocciole','noci','anacardi','crema_arachidi'];
-
-// Verdura "non pesata" (lo=hi=0)
 const VERDURA_NON_PESATA=['verdura_mista','insalata','carote','finocchi','cetrioli'];
 
 const T=Object.keys(SLOTS);
 const ORDER=['Carne','Pesce','Uova','Affettati','Formaggi','Latticini','Cereali','Pane','Tuberi','Frutta','Verdura','Frutta secca','Marmellata','Condimento','Extra'];
-// Limiti OMS (porzioni per settimana)
 const LIM={Carne:3,Pesce:2,Uova:3,Affettati:1,Formaggi:3};
 const SP={colazione:.2,pranzo:.35,merenda:.1,cena:.35};
 const SC={colazione:.3,pranzo:.35,merenda:.15,cena:.2};
 
 const $=id=>document.getElementById(id);
 const R=x=>Math.round(x);
-// Olio: step 1g; altri: step 5g
 function r1(x){return Math.max(0,Math.round(x));}
 function r5(x){return Math.max(0,Math.round(x/5)*5);}
 function roundFor(id){return id==='olio'?r1:r5;}
 const KEY=(m,s)=>m+'|'+s;
+// Per condimenti multipli: chiave m+'|cond|'+i
+const KEYC=(m,i)=>m+'|cond|'+i;
 const kOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let TODAY=kOf(new Date()), TK=TODAY;
 let S;
@@ -351,51 +417,45 @@ try{S=JSON.parse(localStorage.getItem('piano5'))}catch(e){}
 if(!S||!S.days)S={sex:'F',age:26,w:61,h:166,act:1.375,pkg:2,goal:'mantieni:0',days:{}};
 if(!S.sex)S.sex='F';
 
+// ---- Sgarro personalizzato per giorno: S.sgarri[key] = {m: {kcal,prot,carb,grassi,nome}}
+if(!S.sgarri)S.sgarri={};
+
 function dateOf(k){const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
 function addDays(k,n){const x=dateOf(k);x.setDate(x.getDate()+n);return kOf(x);}
 function weekOf(k){const mon=addDays(k,-((dateOf(k).getDay()+6)%7));return[0,1,2,3,4,5,6].map(i=>addDays(mon,i));}
 function save(){const lim=addDays(TODAY,-60);for(const k of Object.keys(S.days))if(k<lim)delete S.days[k];try{localStorage.setItem('piano5',JSON.stringify(S))}catch(e){}}
-function dayIds(k){const d=S.days[k]||{},out=[];for(const m of T)Object.values(d[m]||{}).forEach(v=>v&&out.push(v));return out;}
+function dayIds(k){const d=S.days[k]||{},out=[];for(const m of T){Object.values(d[m]||{}).forEach(v=>v&&out.push(v));(d.cond||{})[m]&&(d.cond[m]||[]).forEach(v=>v&&out.push(v));}return out;}
 function dayObj(){S.days[TK]=S.days[TK]||{};return S.days[TK];}
+
+// Condimenti multi
+function getConds(key,m){return((S.days[key]||{}).cond||{})[m]||[];}
+function setCond(m,i,id){const d=dayObj();d.cond=d.cond||{};d.cond[m]=d.cond[m]||[];d.cond[m][i]=id;}
+function delCond(m,i){const d=dayObj();if(!d.cond||!d.cond[m])return;d.cond[m].splice(i,1);}
+function addCond(m){const d=dayObj();d.cond=d.cond||{};d.cond[m]=d.cond[m]||[];if(d.cond[m].length<MAX_COND)d.cond[m].push('');}
+function getCondGr(m,i){return((S.days[TK]||{}).condgr||{})[KEYC(m,i)];}
+function setCondGr(m,i,val){const d=dayObj();d.condgr=d.condgr||{};if(val===''||val==null||isNaN(+val)){delete d.condgr[KEYC(m,i)];return;}const id=getConds(TK,m)[i];const fn=roundFor(id);d.condgr[KEYC(m,i)]=fn(+val);}
+
 function setSlot(m,s,id){const d=dayObj();d[m]=d[m]||{};d[m][s]=id;if(d.gr)delete d.gr[KEY(m,s)];if(d.lk)delete d.lk[KEY(m,s)];}
 function setGr(m,s,val){
   const d=dayObj();d.gr=d.gr||{};
   if(val===''||val==null||isNaN(+val)){delete d.gr[KEY(m,s)];return;}
-  const id=(d[m]||{})[s];
-  const fn=roundFor(id);
-  d.gr[KEY(m,s)]=fn(+val);
+  const id=(d[m]||{})[s];const fn=roundFor(id);d.gr[KEY(m,s)]=fn(+val);
 }
 function isLocked(k,m,s){return !!((S.days[k]||{}).lk||{})[KEY(m,s)];}
 function countG(g,ex){let n=0;weekOf(TK).forEach(k=>{const d=S.days[k]||{};for(const m of T)for(const [s] of SLOTS[m]){if(ex&&ex[0]===k&&ex[1]===m&&ex[2]===s)continue;const id=(d[m]||{})[s];if(id&&F(id).g===g)n++;}});return n;}
 function weekInst(g){const out=[];weekOf(TK).forEach(k=>{const d=S.days[k]||{};for(const m of T)for(const [s] of SLOTS[m]){const id=(d[m]||{})[s];if(id&&F(id).g===g)out.push([k,m,s]);}});return out;}
 function violations(){const out=[];for(const g in LIM){const ins=weekInst(g),ex=ins.length-LIM[g];if(ex>0){const un=ins.filter(([k,m,s])=>!isLocked(k,m,s));out.push({g,ex,list:un.slice(Math.max(0,un.length-ex))});}}return out;}
 function violSet(){const s=new Set();violations().forEach(v=>v.list.forEach(([k,m,x])=>s.add(k+'|'+m+'|'+x)));return s;}
-function alertsHtml(){const v=violations();if(!v.length)return '<p class="ok small">✓ Settimana entro i limiti OMS.</p>';
-  return v.map(x=>`<p class="alert">⚠ ${x.g}: ${LIM[x.g]+x.ex} porzioni, il limite è ${LIM[x.g]} a settimana</p>`).join('');}
+function alertsHtml(){const v=violations();if(!v.length)return '<p class="ok small">✓ Settimana entro i limiti OMS.</p>';return v.map(x=>`<p class="alert">⚠ ${x.g}: ${LIM[x.g]+x.ex} porzioni, il limite è ${LIM[x.g]} a settimana</p>`).join('');}
 
-// ---- OMS raggiungimento (frutta+verdura ≥400g) ----
 function omsVfDay(key){
-  const d=S.days[key]||{},gr=d.gr||{};
-  let tot=0;
-  for(const m of T)for(const [s] of SLOTS[m]){
-    const id=(d[m]||{})[s];if(!id)continue;
-    const f=F(id);
-    if(f.g==='Frutta'||f.g==='Verdura'){
-      // verdura non pesata conta 100g simbolici
-      if(VERDURA_NON_PESATA.includes(id)){tot+=100;}
-      else{const g=gr[KEY(m,s)]!=null?gr[KEY(m,s)]:f.lo;tot+=g;}
-    }
-  }
+  const d=S.days[key]||{},gr=d.gr||{};let tot=0;
+  for(const m of T)for(const [s] of SLOTS[m]){const id=(d[m]||{})[s];if(!id)continue;const f=F(id);
+    if(f.g==='Frutta'||f.g==='Verdura'){if(VERDURA_NON_PESATA.includes(id))tot+=100;else{const g=gr[KEY(m,s)]!=null?gr[KEY(m,s)]:f.lo;tot+=g;}}}
   return tot;
 }
+function omsBonus(){const tot=omsVfDay(TK);return Math.abs(tot-400)/20;}
 
-// Punteggio OMS: vicino a 400g frutta+verdura
-function omsBonus(){
-  const tot=omsVfDay(TK);
-  return Math.abs(tot-400)/20;
-}
-
-// ---- Ricerca ----
 function slotList(){const out=[];for(const m of T)for(const [s,ids] of SLOTS[m])out.push({m,s,ids});return out;}
 function dupOk(id,m,s){if(F(id).g==='Condimento'||id==='sgarro')return true;const d=S.days[TK]||{};for(const mm of T)for(const [ss] of SLOTS[mm]){if(mm===m&&ss===s)continue;if((d[mm]||{})[ss]===id)return false;}return true;}
 function omsOk(id,m,s){const f=F(id),lim=LIM[f.g];return !lim||countG(f.g,[TK,m,s])<lim;}
@@ -424,8 +484,7 @@ function search(mode,only){
       if(!pool.length)continue;
       cand[m]=cand[m]||{};cand[m][s]=pool[Math.floor(Math.random()*pool.length)];
     }
-    S.days[TK]=cand;
-    const sc=dayScore();
+    S.days[TK]=cand;const sc=dayScore();
     if(sc<bs){bs=sc;best=JSON.parse(JSON.stringify(cand));}
   }
   let cur=best||base;
@@ -449,64 +508,131 @@ function search(mode,only){
 }
 function fixWeek(){const prev=TK;for(const k of weekOf(prev)){if(!dayIds(k).length)continue;TK=k;search('fix',null);}TK=prev;}
 
-// ---- OMS: "raggiungi OMS" aggiunge frutta/verdura senza sostituire ----
 function addOmsVf(){
-  const d=dayObj();
-  const tot=omsVfDay(TK);
+  const d=dayObj();const tot=omsVfDay(TK);
   if(tot>=400){alert('Hai già ≥400g di frutta e verdura (OMS). ✓');return;}
-  // Cerca slot vuoti di frutta o verdura
   let added=false;
   for(const m of T){
     for(const [s,ids] of SLOTS[m]){
       const cur=(d[m]||{})[s];if(cur)continue;
       const fruttaIds=ids.filter(id=>FRUTTA.includes(id));
       const verduraIds=ids.filter(id=>VERDURA.includes(id));
-      const pool=[...fruttaIds,...verduraIds];
-      if(!pool.length)continue;
+      const pool=[...fruttaIds,...verduraIds];if(!pool.length)continue;
       const pick=pool[Math.floor(Math.random()*pool.length)];
-      d[m]=d[m]||{};d[m][s]=pick;
-      added=true;
+      d[m]=d[m]||{};d[m][s]=pick;added=true;
       if(omsVfDay(TK)>=400)break;
     }
     if(omsVfDay(TK)>=400)break;
   }
-  if(!added){alert('Nessuno slot libero. Sblocca uno slot frutta o verdura e riprova.');}
+  if(!added)alert('Nessuno slot libero. Sblocca uno slot frutta o verdura e riprova.');
   else{save();render();}
 }
+
+// ---- sgarro custom ----
+let _sgarroCtx=null; // {m, s} corrente da editare
+function getSgarroVals(key,m){
+  // Ritorna {kcal,prot,carb,grassi,nome} se custom, altrimenti null
+  return ((S.sgarri||{})[key]||{})[m]||null;
+}
+function setSgarroVals(key,m,v){
+  if(!S.sgarri)S.sgarri={};
+  if(!S.sgarri[key])S.sgarri[key]={};
+  S.sgarri[key][m]=v;
+}
+
+function openSgarroModal(m,s){
+  _sgarroCtx={m,s};
+  // Popola lista sgarri classici
+  const list=$('sgarroList');
+  list.innerHTML=SGARRI_CLASSICI.map((sg,i)=>`
+    <li><button data-sgi="${i}"><b>${sg.n}</b><small>${sg.k} kcal · P ${sg.p}g · C ${sg.c}g · G ${sg.f}g</small></button></li>
+  `).join('');
+  // Pre-compila custom con eventuale valore salvato
+  const cur=getSgarroVals(TK,m)||{k:200,p:5,c:25,f:8,n:'Sgarro'};
+  $('sNome').value=cur.n||'';
+  $('sKcal').value=cur.k||'';
+  $('sProt').value=cur.p||'';
+  $('sCarb').value=cur.c||'';
+  $('sGrassi').value=cur.f||'';
+  $('sgarroModal').classList.add('open');
+}
+function closeSgarroModal(){$('sgarroModal').classList.remove('open');_sgarroCtx=null;}
+
+$('sgarroClose').onclick=closeSgarroModal;
+$('sgarroModal').addEventListener('click',e=>{if(e.target===$('sgarroModal'))closeSgarroModal();});
+
+$('sgarroList').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-sgi]');if(!btn)return;
+  const sg=SGARRI_CLASSICI[+btn.dataset.sgi];
+  if(!_sgarroCtx)return;
+  const {m}=_sgarroCtx;
+  setSgarroVals(TK,m,{k:sg.k,p:sg.p,c:sg.c,f:sg.f,n:sg.n});
+  save();render();closeSgarroModal();
+});
+
+$('sgarroSalva').onclick=()=>{
+  if(!_sgarroCtx)return;
+  const {m}=_sgarroCtx;
+  const kcal=+$('sKcal').value,prot=+$('sProt').value,carb=+$('sCarb').value,grassi=+$('sGrassi').value;
+  if(!kcal){alert('Inserisci almeno le kcal.');return;}
+  setSgarroVals(TK,m,{k:kcal,p:prot,c:carb,f:grassi,n:$('sNome').value||'Sgarro personalizzato'});
+  save();render();closeSgarroModal();
+};
 
 // ---- Calcoli ----
 function canUse(id,m,s){return dupOk(id,m,s)&&omsOk(id,m,s);}
 
+// Ritorna valori sgarro per questo giorno/pasto
+function sgarroFor(key,m){
+  const custom=getSgarroVals(key,m);
+  if(custom)return custom;
+  return{k:200,p:5,c:25,f:8,n:'Sgarro (~200 kcal)'};
+}
+
 function plan(key){
   const W=+S.w,A=+S.age,H=+S.h,AC=+S.act,sex=S.sex||'F';
-  // Harris-Benedict revisionato (Mifflin-St Jeor)
   const bmr=sex==='M'?(10*W+6.25*H-5*A+5):(10*W+6.25*H-5*A-161);
   const tdee=bmr*AC;
   const delta=+(S.goal||'mantieni:0').split(':')[1]||0;
   const kt=tdee+delta, Pt=(+S.pkg)*W, Ft=W, Ct=Math.max(0,(kt-4*Pt-9*Ft)/4);
   const d=S.days[key]||{}, gr=d.gr||{};
   const items=[];
-  for(const m of T)for(const [s] of SLOTS[m]){const id=(d[m]||{})[s];if(id)items.push({m,s,f:F(id),fix:gr[KEY(m,s)]!=null,og:gr[KEY(m,s)]});}
+  for(const m of T)for(const [s] of SLOTS[m]){
+    const id=(d[m]||{})[s];if(!id)continue;
+    if(id==='sgarro'){
+      // Usa valori sgarro personalizzati
+      const sv=sgarroFor(key,m);
+      items.push({m,s,f:{id:'sgarro',n:sv.n,g:'Extra',r:'M',k:sv.k,p:sv.p,c:sv.c,f:sv.f,lo:1,hi:1},fix:false,og:null,isSgarro:true});
+    } else {
+      items.push({m,s,f:F(id),fix:gr[KEY(m,s)]!=null,og:gr[KEY(m,s)]});
+    }
+  }
+  // Condimenti multi
+  const condItems=[];
+  for(const m of T){
+    const conds=getConds(key,m);
+    conds.forEach((id,i)=>{
+      if(!id)return;
+      const condgr=((d.condgr)||{})[KEYC(m,i)];
+      const f=F(id);
+      condItems.push({m,s:'cond_'+i,f,fix:condgr!=null,og:condgr,isCond:true,condIdx:i});
+    });
+  }
+  const allItems=[...items,...condItems];
 
-  // Verdura non pesata: g=0 ma mostra "a volontà"
-  items.forEach(i=>{
-    if(VERDURA_NON_PESATA.includes(i.f.id)){i.nonPesata=true;}
-  });
+  allItems.forEach(i=>{if(VERDURA_NON_PESATA.includes(i.f.id))i.nonPesata=true;});
 
   let fp=0,fc=0;
-  items.filter(i=>i.fix&&i.f.r!=='M'&&!i.nonPesata).forEach(i=>{fp+=i.f.p*i.og/100;fc+=i.f.c*i.og/100;});
+  allItems.filter(i=>i.fix&&i.f.r!=='M'&&!i.nonPesata).forEach(i=>{fp+=i.f.p*i.og/100;fc+=i.f.c*i.og/100;});
   const Pr=Math.max(0,Pt-fp), Cr=Math.max(0,Ct-fc);
-  const free=items.filter(i=>!i.fix&&i.f.r!=='M'&&!i.nonPesata);
+  const free=allItems.filter(i=>!i.fix&&i.f.r!=='M'&&!i.nonPesata&&!i.isSgarro);
   const cnt={};free.forEach(i=>{const k=i.m+i.f.r;cnt[k]=(cnt[k]||0)+1;});
   let wP=0,wC=0;
   free.forEach(i=>{
     if(i.f.r==='P'){i.w=SP[i.m]/cnt[i.m+'P'];wP+=i.w;}
     if(i.f.r==='C'){i.w=SC[i.m]/cnt[i.m+'C'];wC+=i.w;}
   });
-  const clamp=(i,g)=>{
-    const fn=roundFor(i.f.id);
-    return Math.min(i.f.hi,Math.max(i.f.lo,fn(g)));
-  };
+  const clamp=(i,g)=>{const fn=roundFor(i.f.id);return Math.min(i.f.hi,Math.max(i.f.lo,fn(g)));};
   free.forEach(i=>{
     let g=Math.max(i.f.lo,20);
     if(i.f.r==='P')g=Pr*i.w/wP/i.f.p*100;
@@ -516,20 +642,20 @@ function plan(key){
   const gOf=i=>i.fix?roundFor(i.f.id)(i.og):i.g;
   for(let it=0;it<8;it++){
     let tk=0,tp=0;
-    items.forEach(i=>{if(i.f.r==='M'||i.nonPesata)return;const g=gOf(i);tk+=i.f.k*g/100;tp+=i.f.p*g/100;});
-    const ek=kt-tk, ep=Pt-tp;
+    allItems.forEach(i=>{if(i.f.r==='M'||i.nonPesata||i.isSgarro)return;const g=gOf(i);tk+=i.f.k*g/100;tp+=i.f.p*g/100;});
+    const ek=kt-tk,ep=Pt-tp;
     if(Math.abs(ek)<=25&&Math.abs(ep)<=3)break;
     free.forEach(i=>{
       if(i.f.r==='C'&&wC&&Math.abs(ek)>25)i.g=clamp(i,i.g+ek*(i.w/wC)/(i.f.k/100));
       if(i.f.r==='P'&&wP&&Math.abs(ep)>3)i.g=clamp(i,i.g+ep*(i.w/wP)/(i.f.p/100));
     });
   }
-  const rows=items.map(i=>{
+  const rows=allItems.map(i=>{
     const f=i.f;
-    if(f.r==='M')return{m:i.m,s:i.s,f,g:'1 sgarro',k:f.k,p:f.p,c:f.c,fa:f.f,fix:false};
+    if(i.isSgarro)return{m:i.m,s:i.s,f,g:'1 sgarro',k:f.k,p:f.p,c:f.c,fa:f.f,fix:false,isSgarro:true};
     if(i.nonPesata)return{m:i.m,s:i.s,f,g:'q.b.',k:0,p:0,c:0,fa:0,fix:false,nonPesata:true};
     const g=gOf(i);
-    return{m:i.m,s:i.s,f,g,k:f.k*g/100,p:f.p*g/100,c:f.c*g/100,fa:f.f*g/100,fix:i.fix};
+    return{m:i.m,s:i.s,f,g,k:f.k*g/100,p:f.p*g/100,c:f.c*g/100,fa:f.f*g/100,fix:i.fix,isCond:i.isCond,condIdx:i.condIdx};
   });
   const tot=rows.reduce((t,r)=>({k:t.k+r.k,p:t.p+r.p,c:t.c+r.c,fa:t.fa+r.fa}),{k:0,p:0,c:0,fa:0});
   return{bmr,tdee,kt,Pt,Ft,Ct,rows,tot};
@@ -568,8 +694,7 @@ function render(){
   const al=alertsHtml();$('alerts').innerHTML=al;$('alerts2').innerHTML=al;
   $('dtitle').innerHTML=`<b>${fmtDay(TK,true)}</b>${TK===TODAY?'<br><small>oggi</small>':''}`;
   const pOk=Math.abs(p.tot.p-p.Pt)<=p.Pt*0.1, kOk=Math.abs(p.tot.k-p.kt)<=150;
-  const vfTot=omsVfDay(TK);
-  const vfOk=vfTot>=400;
+  const vfTot=omsVfDay(TK);const vfOk=vfTot>=400;
   $('sum').innerHTML=`<div class="sumline">
     <span>kcal <b>${R(p.tot.k)}</b> / ${R(p.kt)} <span class="${kOk?'ok':'warn'}">${kOk?'✓':''}</span></span>
     <span>P <b>${R(p.tot.p)}</b> / ${R(p.Pt)} g <span class="${pOk?'ok':'warn'}">${pOk?'✓':''}</span></span>
@@ -591,29 +716,47 @@ function render(){
     const ms=d[m]||{};
     const slots=SLOTS[m].map(([s,ids])=>{
       const sel=ms[s], r=rowMap[KEY(m,s)], lk=!!(ms.lk&&ms.lk[KEY(m,s)]);
-      const f0=sel?F(sel):null;
       const isSgarro=sel==='sgarro';
+      const isCondSlot=(s===SLOT_COND_NAME);
       const isVerdNP=sel&&VERDURA_NON_PESATA.includes(sel);
-      const isFruttaSecca=sel&&FRUTTA_SECCA_IDS.includes(sel);
+      const f0=sel?F(sel):null;
       const lim=f0&&LIM[f0.g];
       const isMusthave=sel&&MUST.includes(sel);
       const sub=f0&&lim?`<div class="sub">${f0.g}: ${groupCount(f0.g)}/${lim} porzioni a settimana</div>`:'';
       const mustTag=isMusthave?`<span class="must-tag">⭐ consigliato</span>`:'';
       const sgarroTag=isSgarro?`<span class="sgarro-tag">🍕 sgarro</span>`:'';
+
+      // SLOT CONDIMENTO = resa multi
+      if(isCondSlot){
+        return renderCondSlot(m,ids);
+      }
+
       const opts=ids.map(id=>{const f=F(id),ok=canUse(id,m,s)||sel===id;
         const mTag=MUST.includes(id)?'⭐ ':'';
         return `<option value="${id}"${sel===id?' selected':''}${ok?'':' disabled'}>${mTag}${f.n}</option>`;}).join('');
-      const hasG=sel&&r&&!isVerdNP&&!isSgarro&&typeof r.g==='number';
-      const stepVal=sel==='olio'?1:5;
-      const ctl=hasG?`<div class="ctl">
-        <button data-act="step" data-st="-${stepVal}" data-m="${m}" data-s="${s}" aria-label="meno ${stepVal} grammi">−${stepVal}</button>
-        <input type="number" step="${stepVal}" min="0" data-gi="${KEY(m,s)}" value="${R(r.g)}" aria-label="grammi"> g
-        <button data-act="step" data-st="${stepVal}" data-m="${m}" data-s="${s}" aria-label="più ${stepVal} grammi">+${stepVal}</button>
-        <button class="${lk?'on':''}" data-act="lock" data-m="${m}" data-s="${s}">${lk?'🔒 Bloccato':'🔓 Blocca'}</button>
-        <button data-act="reset" data-m="${m}" data-s="${s}" title="torna automatico">↺</button>
-        <button data-act="slot" data-m="${m}" data-s="${s}" ${lk?'disabled':''}>🎲 Scegli</button></div>`
-        :(isVerdNP?`<div class="ctl"><small class="small">Quantità libera, non pesata</small></div>`:
-        `<div class="ctl"><button data-act="slot" data-m="${m}" data-s="${s}">🎲 Scegli</button></div>`);
+
+      let ctl='';
+      if(isSgarro){
+        // Mostra valori sgarro corrente + pulsante personalizza
+        const sv=sgarroFor(TK,m);
+        const sNomeDisp=sv.n?`<b>${sv.n}</b> — `:'';
+        ctl=`<div class="ctl">
+          <span class="small">${sNomeDisp}${sv.k} kcal · P ${sv.p}g · C ${sv.c}g · G ${sv.f}g</span>
+          <button data-act="sgarro-edit" data-m="${m}" data-s="${s}" style="border-color:#e84393;color:#e84393">🍕 Personalizza</button>
+        </div>`;
+      } else {
+        const hasG=sel&&r&&!isVerdNP&&typeof r.g==='number';
+        const stepVal=sel==='olio'?1:5;
+        ctl=hasG?`<div class="ctl">
+          <button data-act="step" data-st="-${stepVal}" data-m="${m}" data-s="${s}">−${stepVal}</button>
+          <input type="number" step="${stepVal}" min="0" data-gi="${KEY(m,s)}" value="${R(r.g)}"> g
+          <button data-act="step" data-st="${stepVal}" data-m="${m}" data-s="${s}">+${stepVal}</button>
+          <button class="${lk?'lock-on':''}" data-act="lock" data-m="${m}" data-s="${s}">${lk?'🔒 Bloccato':'🔓 Blocca'}</button>
+          <button data-act="reset" data-m="${m}" data-s="${s}">↺</button>
+          <button data-act="slot" data-m="${m}" data-s="${s}" ${lk?'disabled':''}>🎲 Scegli</button></div>`
+          :(isVerdNP?`<div class="ctl"><small class="small">Quantità libera, non pesata</small></div>`
+          :`<div class="ctl"><button data-act="slot" data-m="${m}" data-s="${s}">🎲 Scegli</button></div>`);
+      }
       const slotClass=`slot${lk?' lk':''}${isSgarro?' sgarro':''}`;
       return `<div class="${slotClass}"><label>${s} ${mustTag}${sgarroTag}</label>
         <select data-m="${m}" data-s="${s}"><option value="">— nessuno —</option>${opts}</select>${sub}${ctl}</div>`;
@@ -623,7 +766,7 @@ function render(){
 
   if(!p.rows.length){
     $('riepilogo').innerHTML='<p class="small">Nessun alimento: premi "Ricambia tutto" per riempire il giorno.</p>';
-  }else{
+  } else {
     let h='<table><tr><th>Pasto</th><th>Alimento</th><th>g</th><th>kcal</th><th>P</th><th>C</th><th>G</th></tr>';
     for(const g of ORDER){
       const rs=p.rows.filter(r=>r.f.g===g);if(!rs.length)continue;
@@ -639,6 +782,34 @@ function render(){
   calRender();
 }
 
+function renderCondSlot(m, ids){
+  const conds=getConds(TK,m);
+  const condgr=(S.days[TK]||{}).condgr||{};
+  const rows=conds.map((id,i)=>{
+    const f=id?F(id):{};
+    const gr=condgr[KEYC(m,i)];
+    const opts=ids.map(cid=>{
+      const cf=F(cid);
+      return `<option value="${cid}"${id===cid?' selected':''}>${cf.n}</option>`;
+    }).join('');
+    const defGr=id?f.lo:0;
+    const stepVal=id==='olio'?1:5;
+    const curGr=gr!=null?gr:defGr;
+    return `<div class="cond-row">
+      <select data-cond-m="${m}" data-cond-i="${i}"><option value="">— nessuno —</option>${opts}</select>
+      ${id?`<input type="number" step="${stepVal}" min="0" value="${curGr}" data-condgr-m="${m}" data-condgr-i="${i}" style="width:72px;text-align:center"> g`:''}
+      <button class="cond-rm" data-cond-rm data-cond-m="${m}" data-cond-i="${i}">✕</button>
+    </div>`;
+  }).join('');
+  const canAdd=conds.length<MAX_COND;
+  return `<div class="slot"><label>Condimento</label>
+    <div class="multi-cond">
+      ${rows||'<p class="small" style="margin:4px 0 2px">Nessun condimento aggiunto.</p>'}
+      ${canAdd?`<button class="cond-add" data-cond-add data-cond-m="${m}">＋ Aggiungi condimento</button>`:''}
+    </div>
+  </div>`;
+}
+
 function groupCount(g){return weekInst(g).length;}
 
 // ---- Stampa/esporta ----
@@ -646,16 +817,16 @@ function righeGiorno(k){
   const p=plan(k);
   const MEAL=[['colazione','Colazione'],['pranzo','Pranzo'],['merenda','Snack'],['cena','Cena']];
   const meals=MEAL.map(([m,lab])=>({lab,items:p.rows.filter(r=>r.m===m).map(r=>`${r.f.n} ${r.nonPesata?'(q.b.)':typeof r.g==='number'?r.g+' g crudo':r.g}`)})).filter(x=>x.items.length);
-  return {p,meals};
+  return{p,meals};
 }
 function testoGiorno(k){
-  const {p,meals}=righeGiorno(k);
+  const{p,meals}=righeGiorno(k);
   let t=`${fmtDay(k,true)}\n${R(p.tot.k)} kcal · P ${R(p.tot.p)} g · C ${R(p.tot.c)} g · G ${R(p.tot.fa)} g\n`;
   meals.forEach(m=>{t+=`\n${m.lab}\n`+m.items.map(i=>`* ${i}`).join('\n')+'\n';});
   return t;
 }
 function fotoGiorno(k){
-  const {p,meals}=righeGiorno(k);
+  const{p,meals}=righeGiorno(k);
   const W=900,pad=40,lh=36;
   const H=Math.ceil(190+meals.reduce((a,m)=>a+60+m.items.length*lh,0)+pad+10);
   const c=document.createElement('canvas');c.width=W;c.height=H;
@@ -664,25 +835,21 @@ function fotoGiorno(k){
   x.fillStyle='#222';x.font='bold 40px Arial, sans-serif';x.fillText(fmtDay(k,true),pad,pad+40);
   x.fillStyle='#444';x.font='26px Arial, sans-serif';
   x.fillText(`${R(p.tot.k)} kcal · P ${R(p.tot.p)} g · C ${R(p.tot.c)} g · G ${R(p.tot.fa)} g`,pad,pad+90);
-  x.fillStyle='#888';x.font='20px Arial, sans-serif';
-  x.fillText('Tutti i pesi a crudo',pad,pad+120);
+  x.fillStyle='#888';x.font='20px Arial, sans-serif';x.fillText('Tutti i pesi a crudo',pad,pad+120);
   let y=pad+150;
   meals.forEach(m=>{
     x.fillStyle='#1F4E78';x.font='bold 28px Arial, sans-serif';x.fillText(m.lab.toUpperCase(),pad,y);y+=40;
     x.fillStyle='#222';x.font='26px Arial, sans-serif';
-    m.items.forEach(i=>{x.fillText('• '+i,pad+10,y);y+=lh;});
-    y+=20;
+    m.items.forEach(i=>{x.fillText('• '+i,pad+10,y);y+=lh;});y+=20;
   });
   return c;
 }
 function mostraOut(html){$('esportaOut').innerHTML=html;}
-
 function bloccaOMS(){
   $('stampaErr').innerHTML='<p class="alert">⛔ Esportazione bloccata: ci sono sforamenti OMS.</p>'+alertsHtml()+'<p class="small">Premi 🛡 Correggi OMS nel giorno, oppure sblocca e cambia l\'alimento indicato.</p>';
   alert('Esportazione bloccata: ci sono sforamenti OMS. Vedi gli errori nella sezione Esporta.');
   location.hash='#stampa';
 }
-
 function giorniConDati(){return weekOf(TK).filter(k=>dayIds(k).length>0);}
 
 async function esportaFoto(){
@@ -697,7 +864,7 @@ async function esportaFoto(){
     items.push({k,blob,url:URL.createObjectURL(blob),file:new File([blob],`piano-${k}.png`,{type:'image/png'})});
   }
   let canShareFiles=false;
-  try{canShareFiles=!!(navigator.canShare&&navigator.canShare({files:items.map(i=>i.file)}));}catch(e){canShareFiles=false;}
+  try{canShareFiles=!!(navigator.canShare&&navigator.canShare({files:items.map(i=>i.file)}));}catch(e){}
   let html=`<p class="small">Su telefono tieni premuta un'immagine e scegli "Salva immagine". Su PC usa "⬇ Scarica" per ogni giorno.</p>`;
   if(canShareFiles)html+=`<button class="main" id="condividi">📤 Condividi tutte le foto</button>`;
   html+=items.map(i=>`<div class="ph"><img src="${i.url}" alt="${i.k}"><a class="btn-dl" download="piano-${i.k}.png" href="${i.url}">⬇ Scarica ${fmtDay(i.k)}</a></div>`).join('');
@@ -708,7 +875,6 @@ async function esportaFoto(){
     catch(e){if(e.name!=='AbortError')mostraOut(html+`<p class="warn">Condivisione non riuscita: usa "⬇ Scarica" per ogni giorno.</p>`);}
   };
 }
-
 async function copiaTesto(){
   if(violations().length){bloccaOMS();return;}
   $('stampaErr').innerHTML='';
@@ -717,31 +883,31 @@ async function copiaTesto(){
   const t=days.map(testoGiorno).join('\n----------\n\n');
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true;}catch(e){}
-  if(!ok){
-    try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
-      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}
-  }
+  if(!ok){try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e){}}
   mostraOut(`<p class="${ok?'ok':'warn'}">${ok?'✓ Testo copiato. Incollalo nel blocco note.':'Copia automatica non riuscita: seleziona il testo qui sotto e copialo.'}</p>`+
     (ok?'':`<textarea style="width:100%;height:220px;font-size:14px" readonly>${t.replace(/</g,'&lt;')}</textarea>`));
 }
 
 // ---- Event listeners ----
 document.addEventListener('click',e=>{
+  // Condimento: aggiungi
+  const addBtn=e.target.closest('[data-cond-add]');
+  if(addBtn){const m=addBtn.dataset.condM;addCond(m);save();render();return;}
+  // Condimento: rimuovi
+  const rmBtn=e.target.closest('[data-cond-rm]');
+  if(rmBtn){const m=rmBtn.dataset.condM,i=+rmBtn.dataset.condI;delCond(m,i);save();render();return;}
+
   const ge=e.target.closest('[data-gedit]');
   if(ge){
     const[k,m,s]=ge.dataset.gedit.split('|');
     const id=((S.days[k]||{})[m]||{})[s];
     const stepHint=id==='olio'?'(step 1g)':'(multipli di 5g)';
     const v=prompt(`Grammi di ${ge.dataset.name} a crudo ${stepHint}; vuoto = automatico`,ge.dataset.cur);
-    if(v===null)return;
-    TK=k;setGr(m,s,v.trim().replace(',','.'));save();render();return;
+    if(v===null)return;TK=k;setGr(m,s,v.trim().replace(',','.'));save();render();return;
   }
-  const dd=e.target.closest('[data-day]');
-  if(dd){TK=dd.dataset.day;render();return;}
-  const dn=e.target.closest('[data-dn]');
-  if(dn){TK=addDays(TK,+dn.dataset.dn);render();return;}
-  const wn=e.target.closest('[data-wn]');
-  if(wn){const n=+wn.dataset.wn;TK=n===0?TODAY:addDays(TK,n);render();return;}
+  const dd=e.target.closest('[data-day]');if(dd){TK=dd.dataset.day;render();return;}
+  const dn=e.target.closest('[data-dn]');if(dn){TK=addDays(TK,+dn.dataset.dn);render();return;}
+  const wn=e.target.closest('[data-wn]');if(wn){const n=+wn.dataset.wn;TK=n===0?TODAY:addDays(TK,n);render();return;}
   const b=e.target.closest('button[data-act]');if(!b)return;
   const a=b.dataset.act,m=b.dataset.m,s=b.dataset.s;
   if(a==='clear')S.days[TK]={};
@@ -749,9 +915,7 @@ document.addEventListener('click',e=>{
   else if(a==='step'){
     const inp=document.querySelector(`[data-gi="${KEY(m,s)}"]`);
     const id=((S.days[TK]||{})[m]||{})[s];
-    const st=+b.dataset.st;
-    const cur=inp?+inp.value:0;
-    setGr(m,s,Math.max(0,cur+st));
+    const st=+b.dataset.st;const cur=inp?+inp.value:0;setGr(m,s,Math.max(0,cur+st));
   }
   else if(a==='lock'){const d=dayObj();d.lk=d.lk||{};
     if(d.lk[KEY(m,s)]){delete d.lk[KEY(m,s)];if(d.gr)delete d.gr[KEY(m,s)];}
@@ -760,6 +924,7 @@ document.addEventListener('click',e=>{
   else if(a==='all'){search('fresh',null);}
   else if(a==='oms'){fixWeek();}
   else if(a==='oms-vf'){addOmsVf();}
+  else if(a==='sgarro-edit'){openSgarroModal(m,s);return;}
   else return;
   save();render();
 });
@@ -767,16 +932,21 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='jump'){if(t.value){TK=t.value;save();render();}return;}
+  // Condimento select
+  if(t.dataset.condM&&t.dataset.condI!=null){setCond(t.dataset.condM,+t.dataset.condI,t.value);save();render();return;}
+  // Condimento grammi
+  if(t.dataset.condgrM&&t.dataset.condgrI!=null){setCondGr(t.dataset.condgrM,+t.dataset.condgrI,t.value);save();render();return;}
   if(t.dataset.m&&t.dataset.s){setSlot(t.dataset.m,t.dataset.s,t.value);}
   else if(t.dataset.gi){const[m,s]=t.dataset.gi.split('|');setGr(m,s,t.value);}
   else return;
   save();render();
 });
 
-// Aggiungi pulsante OMS frutta+verdura nella barra azioni
-document.querySelector('.bar.noprint').insertAdjacentHTML('beforeend',
-  `<button data-act="oms-vf">🥦 Raggiungi OMS F+V</button>`
-);
+// Input condimento grammi (anche senza blur)
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.condgrM!=null&&t.dataset.condgrI!=null){setCondGr(t.dataset.condgrM,+t.dataset.condgrI,t.value);save();}
+});
 
 $('age').value=S.age;$('w').value=S.w;$('h').value=S.h;$('act').value=String(S.act);$('pkg').value=S.pkg;$('goal').value=S.goal;$('sex').value=S.sex||'F';
 $('age').addEventListener('input',e=>{S.age=+e.target.value||S.age;save();render();});
@@ -797,8 +967,7 @@ function tieniSettimana(){
 }
 function cancellaTutto(){
   if(!confirm('Cancellare tutti i giorni e riportare i dati utente ai valori iniziali? L\'operazione non si annulla.'))return;
-  oldKeysRemove();
-  try{localStorage.removeItem('piano5')}catch(e){}
+  oldKeysRemove();try{localStorage.removeItem('piano5')}catch(e){}
   location.reload();
 }
 render();
