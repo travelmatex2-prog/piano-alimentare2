@@ -218,7 +218,129 @@ html{scroll-behavior:smooth;scroll-padding-top:12px}
   </div>
 </div>
 
-<script>
+<script type="module">
+// ===================== FIREBASE TRACKING =====================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDIEEdWVzOBda1Q12MP1sXFZBBzhO4---I",
+  authDomain: "piano-alimentare-65489.firebaseapp.com",
+  projectId: "piano-alimentare-65489",
+  storageBucket: "piano-alimentare-65489.firebasestorage.app",
+  messagingSenderId: "603445976870",
+  appId: "1:603445976870:web:ee2b08a35bbe86b8ceabe7"
+};
+
+const _fbApp = initializeApp(firebaseConfig);
+const _db = getFirestore(_fbApp);
+
+// ID visitatore anonimo persistente
+function getVisitorId(){
+  let id = localStorage.getItem('_vid');
+  if(!id){ id = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('_vid',id); }
+  return id;
+}
+
+// Logga visita
+(async()=>{
+  try{
+    await addDoc(collection(_db,'visite'),{
+      ts: serverTimestamp(),
+      vid: getVisitorId(),
+      ua: navigator.userAgent,
+      lang: navigator.language,
+      w: screen.width
+    });
+  }catch(e){}
+})();
+
+// Traccia tempo di sessione
+let _sessStart = Date.now();
+let _sessActive = true;
+document.addEventListener('visibilitychange', async () => {
+  if(document.hidden){
+    _sessActive = false;
+    const dur = Math.round((Date.now() - _sessStart) / 1000);
+    if(dur > 2){
+      try{
+        await addDoc(collection(_db,'sessioni'),{
+          ts: serverTimestamp(),
+          vid: getVisitorId(),
+          durata_sec: dur,
+          ua: navigator.userAgent,
+          w: screen.width
+        });
+      }catch(e){}
+    }
+  } else {
+    _sessStart = Date.now();
+    _sessActive = true;
+  }
+});
+window.addEventListener('beforeunload', async () => {
+  const dur = Math.round((Date.now() - _sessStart) / 1000);
+  if(dur > 2){
+    navigator.sendBeacon && navigator.sendBeacon('/dev/null');
+    try{
+      await addDoc(collection(_db,'sessioni'),{
+        ts: serverTimestamp(),
+        vid: getVisitorId(),
+        durata_sec: dur,
+        ua: navigator.userAgent,
+        w: screen.width
+      });
+    }catch(e){}
+  }
+});
+
+// Comando console: digita  visite()  in F12 per vedere il log
+window.visite = async function(){
+  try{
+    const snap = await getDocs(collection(_db,'visite'));
+    const rows = [];
+    snap.forEach(d=>rows.push({...d.data(), id:d.id}));
+    rows.sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0));
+    console.table(rows.map(r=>({
+      data: r.ts ? new Date(r.ts.seconds*1000).toLocaleString('it-IT') : '?',
+      visitor_id: r.vid,
+      larghezza_schermo: r.w,
+      lingua: r.lang,
+      dispositivo: r.ua?.includes('Mobile')?'📱 Mobile':'🖥 Desktop'
+    })));
+    console.log(`Totale visite: ${rows.length}`);
+  }catch(e){ console.error('Errore lettura visite:',e); }
+};
+
+window.tempi = async function(){
+  try{
+    const snap = await getDocs(collection(_db,'sessioni'));
+    const rows = [];
+    snap.forEach(d=>rows.push({...d.data(), id:d.id}));
+    // Aggrega per visitatore
+    const agg = {};
+    rows.forEach(r=>{
+      if(!agg[r.vid]) agg[r.vid]={vid:r.vid, sessioni:0, totale_min:0, ultima:null, dispositivo:r.ua?.includes('Mobile')?'📱 Mobile':'🖥 Desktop'};
+      agg[r.vid].sessioni++;
+      agg[r.vid].totale_min += r.durata_sec/60;
+      const t = r.ts?.seconds||0;
+      if(!agg[r.vid].ultima || t > agg[r.vid].ultima) agg[r.vid].ultima = t;
+    });
+    const out = Object.values(agg).sort((a,b)=>b.totale_min-a.totale_min);
+    console.table(out.map(r=>({
+      visitor_id: r.vid,
+      dispositivo: r.dispositivo,
+      sessioni: r.sessioni,
+      'tempo totale (min)': r.totale_min.toFixed(1),
+      ultima_visita: r.ultima ? new Date(r.ultima*1000).toLocaleString('it-IT') : '?'
+    })));
+    const tot = out.reduce((a,r)=>a+r.totale_min,0);
+    console.log(`Tempo totale su tutti i visitatori: ${tot.toFixed(1)} min`);
+  }catch(e){ console.error('Errore:',e); }
+};
+
+console.log('%c📊 Per vedere le visite digita: visite()', 'color:#1F4E78;font-weight:bold;font-size:14px');
+
 // ===================== DATABASE ALIMENTI =====================
 // formato: id|nome|gruppo|ruolo(P/C/F/M)|kcal|prot|carb|grassi|min|max
 // NOTA: tutti i pesi sono a CRUDO
@@ -856,7 +978,7 @@ function bloccaOMS(){
 }
 function giorniConDati(){return weekOf(TK).filter(k=>dayIds(k).length>0);}
 
-async function esportaFoto(){
+window.esportaFoto=async function(){
   if(violations().length){bloccaOMS();return;}
   $('stampaErr').innerHTML='';
   const days=giorniConDati();
@@ -879,7 +1001,7 @@ async function esportaFoto(){
     catch(e){if(e.name!=='AbortError')mostraOut(html+`<p class="warn">Condivisione non riuscita: usa "⬇ Scarica" per ogni giorno.</p>`);}
   };
 }
-async function copiaTesto(){
+window.copiaTesto=async function(){
   if(violations().length){bloccaOMS();return;}
   $('stampaErr').innerHTML='';
   const days=giorniConDati();
@@ -962,14 +1084,14 @@ $('goal').addEventListener('change',e=>{S.goal=e.target.value;save();render();})
 $('sex').addEventListener('change',e=>{S.sex=e.target.value;save();render();});
 
 function oldKeysRemove(){['dieta','dieta2','dieta3','piano4'].forEach(x=>{try{localStorage.removeItem(x)}catch(e){}});}
-function tieniSettimana(){
+window.tieniSettimana=function(){
   if(!confirm('Eliminare tutti i giorni tranne la settimana in corso? Età, peso e obiettivo restano.'))return;
   const keep=new Set(weekOf(TODAY));
   for(const k of Object.keys(S.days))if(!keep.has(k))delete S.days[k];
   oldKeysRemove();TK=TODAY;save();render();
   alert('Fatto: resta solo la settimana in corso.');
 }
-function cancellaTutto(){
+window.cancellaTutto=function(){
   if(!confirm('Cancellare tutti i giorni e riportare i dati utente ai valori iniziali? L\'operazione non si annulla.'))return;
   oldKeysRemove();try{localStorage.removeItem('piano5')}catch(e){}
   location.reload();
